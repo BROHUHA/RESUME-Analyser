@@ -113,6 +113,20 @@ async function initPerformanceWindow() {
     )
     .join("");
 
+  // 4-Week Upskilling Roadmap
+  const roadmapEl = document.getElementById("roadmap-block");
+  if (data.ai.roadmap && data.ai.roadmap.length) {
+    roadmapEl.innerHTML = data.ai.roadmap
+      .map(
+        (step) => `
+        <div class="metric-box">
+          <div class="metric-label">${step.week} — ${step.focus}</div>
+          <div style="margin-top: 0.35rem; font-size: 0.92rem;">${step.action}</div>
+        </div>`
+      )
+      .join("");
+  }
+
   // Download report
   document.getElementById("download-report-btn").addEventListener("click", () => {
     const blob = new Blob([data.ai.report_md], { type: "text/markdown;charset=utf-8" });

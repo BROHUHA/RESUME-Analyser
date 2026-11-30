@@ -42,6 +42,8 @@ from local_ai import (
     encode_text,
     evaluate_model_benchmark,
     extract_canonical_skills,
+    generate_upskilling_roadmap,
+    group_skills_by_category,
     predict_top_roles,
     recommend_interview_questions,
 )
@@ -201,6 +203,22 @@ def parse_profile_from_text(text: str) -> dict[str, Any]:
     }
 
 
+def _clean_candidate_name(raw_name: str | None, resume_text: str) -> str:
+    """Avoid returning job-title words like 'Stack Software' as the candidate's name."""
+    bad_tokens = {"stack", "software", "developer", "engineer", "resume", "curriculum", "vitae", "profile"}
+    name = (raw_name or "").strip()
+    if name and not any(tok in name.lower().split() for tok in bad_tokens):
+        return name
+
+    for line in resume_text.splitlines()[:8]:
+        cleaned = " ".join(line.strip().split())
+        words = cleaned.split()
+        if 2 <= len(words) <= 4 and all(w.replace(".", "").isalpha() for w in words):
+            if not any(tok in cleaned.lower() for tok in bad_tokens):
+                return cleaned.title() if cleaned.isupper() else cleaned
+    return name or "Candidate"
+
+
 def _extract_resume_and_profile(save_path: Path, ext: str) -> tuple[str, dict[str, Any], bool]:
     """Extract raw text, structured profile, and whether OCR was used."""
     if ext == ".pdf":
@@ -255,6 +273,7 @@ async def analyze_resume(
     primary_role = top_roles[0]["role"] if top_roles else "Software Developer"
     gap_skills = ats_result["missing_skills"] if ats_result else (top_roles[0]["missing_skills"] if top_roles else [])
     interview_questions = recommend_interview_questions(resume_text, primary_role, gap_skills, top_k=5)
+    roadmap = generate_upskilling_roadmap(primary_role, gap_skills, impact)
     ai_ms = round((time.perf_counter() - ai_start) * 1000, 1)
     total_ms = round((time.perf_counter() - total_start) * 1000, 1)
 
@@ -262,10 +281,11 @@ async def analyze_resume(
     resume_score, checklist, experience_level = evaluate_resume_checklist(resume_text, page_count)
     courses = pick_courses(primary_role)
 
-    candidate_name = parsed.get("name") or "Candidate"
+    candidate_name = _clean_candidate_name(parsed.get("name"), resume_text)
     email = parsed.get("email") or "Not found"
     phone = parsed.get("mobile_number") or "Not found"
     skills = parsed.get("skills") or []
+    skill_categories = group_skills_by_category(skills)
 
     # Blended overall AI score
     top_role_score = top_roles[0]["score_pct"] if top_roles else 50.0
@@ -284,6 +304,7 @@ async def analyze_resume(
         impact=impact,
         health=health,
         questions=interview_questions,
+        roadmap=roadmap,
     )
 
     payload: dict[str, Any] = {
@@ -297,6 +318,7 @@ async def analyze_resume(
             "page_count": page_count,
             "experience_level": experience_level,
             "skills": skills,
+            "skill_categories": skill_categories,
         },
         "resume_score": resume_score,
         "checklist": checklist,
@@ -309,6 +331,7 @@ async def analyze_resume(
             "impact": impact,
             "health": health,
             "interview_questions": interview_questions,
+            "roadmap": roadmap,
             "report_md": report_md,
         },
         "performance": {

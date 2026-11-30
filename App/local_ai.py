@@ -735,7 +735,7 @@ def analyze_action_verbs_and_impact(resume_text: str) -> dict[str, Any]:
     found_weak = [p for p in WEAK_PHRASES if p in lowered]
 
     metrics = re.findall(
-        r"\b\d+(?:\.\d+)?%|\$\d+(?:,\d+)*(?:\.\d+)?|\b\d+\+?\s*(?:users|clients|ms|x|projects|records|hours|days)\b",
+        r"\b\d+(?:\.\d+)?%|\$\d+(?:,\d+)*(?:\.\d+)?|₹\d+(?:,\d+)*|\b\d+(?:,\d+)*\b\s*(?:\+|x|k\+?)\b|\b\d+\+?\s*(?:users|clients|customers|ms|s|sec|x|projects|records|requests|hours|days|months|years|apis|models|students)\b",
         lowered,
     )
 
@@ -802,6 +802,58 @@ def recommend_interview_questions(
     return [item for _, item in ranked[:top_k]]
 
 
+SKILL_CATEGORIES: dict[str, set[str]] = {
+    "Languages": {"python", "java", "javascript", "typescript", "c", "c++", "c#", "go", "dart", "kotlin", "swift", "solidity", "sql", "bash"},
+    "AI / ML & Data": {"machine learning", "deep learning", "nlp", "transformers", "llm", "rag", "langchain", "prompt engineering", "vector database", "pytorch", "tensorflow", "scikit-learn", "pandas", "numpy", "statistics", "spark", "airflow", "kafka", "etl", "snowflake", "power bi", "tableau", "excel", "matplotlib", "seaborn", "data visualization"},
+    "Web & Mobile": {"html", "css", "tailwind", "react", "next.js", "angular", "vue", "node.js", "express", "django", "flask", "fastapi", "spring boot", "rest api", "microservices", "flutter", "react native", "android studio", "jetpack compose", "swiftui", "uikit"},
+    "Cloud & DevOps": {"aws", "azure", "gcp", "docker", "kubernetes", "terraform", "ci/cd", "linux", "serverless", "prometheus", "grafana", "monitoring", "networking", "git"},
+    "Databases": {"mysql", "postgresql", "mongodb", "redis", "sqlite", "nosql", "oracle"},
+}
+
+
+def group_skills_by_category(skills: list[str]) -> dict[str, list[str]]:
+    """Group extracted skills into readable technical & domain categories."""
+    grouped: dict[str, list[str]] = {cat: [] for cat in SKILL_CATEGORIES}
+    grouped["Other / Domain"] = []
+
+    for skill in skills:
+        norm = skill.lower().strip()
+        placed = False
+        for cat, members in SKILL_CATEGORIES.items():
+            if norm in members:
+                grouped[cat].append(skill)
+                placed = True
+                break
+        if not placed:
+            grouped["Other / Domain"].append(skill)
+
+    return {k: v for k, v in grouped.items() if v}
+
+
+def generate_upskilling_roadmap(
+    primary_role: str,
+    missing_skills: list[str],
+    impact: dict[str, Any],
+) -> list[dict[str, str]]:
+    """Build a 4-week actionable upskilling & resume improvement plan."""
+    top_missing = missing_skills[:4]
+    w1 = f"Study core fundamentals of {', '.join(top_missing[:2])}" if top_missing else f"Deepen advanced concepts for {primary_role}"
+    w2 = f"Build a mini-project applying {top_missing[0]}" if top_missing else f"Build an end-to-end portfolio project for {primary_role}"
+    w3 = (
+        f"Add quantified impact metrics (e.g., %, latency ms, user count) to your top 3 project bullets"
+        if impact.get("metric_count", 0) == 0
+        else "Refine bullet points using STAR format and highlight your strongest quantified results"
+    )
+    w4 = f"Practice mock interviews for {primary_role}" + (f" and review {', '.join(top_missing[2:4])}" if len(top_missing) > 2 else "")
+
+    return [
+        {"week": "Week 1", "focus": "Core Skill Gaps", "action": w1},
+        {"week": "Week 2", "focus": "Hands-On Project", "action": w2},
+        {"week": "Week 3", "focus": "Resume Impact", "action": w3},
+        {"week": "Week 4", "focus": "Interview Prep", "action": w4},
+    ]
+
+
 def build_markdown_report(
     candidate_name: str,
     top_roles: list[dict[str, Any]],
@@ -809,6 +861,7 @@ def build_markdown_report(
     impact: dict[str, Any],
     health: dict[str, Any],
     questions: list[dict[str, str]],
+    roadmap: list[dict[str, str]] | None = None,
 ) -> str:
     """Build a downloadable Markdown summary report of the local AI analysis."""
     lines = [
@@ -844,6 +897,11 @@ def build_markdown_report(
     ])
     for idx, q in enumerate(questions, start=1):
         lines.append(f"{idx}. **[{q['topic']}]** {q['question']}  \n   *Tip:* {q['tip']}")
+
+    if roadmap:
+        lines.extend(["", "## 4-Week Upskilling Roadmap"])
+        for step in roadmap:
+            lines.append(f"- **{step['week']} ({step['focus']})**: {step['action']}")
 
     return "\n".join(lines)
 

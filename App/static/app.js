@@ -43,10 +43,10 @@ function renderFilePreview(file) {
 
   if (lower.endsWith(".pdf")) {
     previewObjectUrl = URL.createObjectURL(file);
-    previewBody.innerHTML = `<iframe src="${previewObjectUrl}" style="width:100%; height:440px; border:1px solid var(--border); border-radius:10px;"></iframe>`;
+    previewBody.innerHTML = `<iframe class="preview-frame" src="${previewObjectUrl}"></iframe>`;
   } else if (lower.endsWith(".jpg") || lower.endsWith(".jpeg") || lower.endsWith(".png")) {
     previewObjectUrl = URL.createObjectURL(file);
-    previewBody.innerHTML = `<img src="${previewObjectUrl}" alt="Resume preview" style="max-width:100%; max-height:440px; border:1px solid var(--border); border-radius:10px; display:block;" />`;
+    previewBody.innerHTML = `<img class="preview-image" src="${previewObjectUrl}" alt="Resume preview" />`;
   } else {
     previewBody.innerHTML = `<div class="status-banner info">Word document attached: <strong>${file.name}</strong> (${sizeKb} KB). Click <strong>Analyze Resume</strong> to parse and score.</div>`;
   }
@@ -175,9 +175,22 @@ function renderResults(data) {
   document.getElementById("res-exp-level").textContent = data.profile.experience_level;
 
   const skillsEl = document.getElementById("res-skills");
-  skillsEl.innerHTML = data.profile.skills.length
-    ? data.profile.skills.map((s) => `<span class="badge">${s}</span>`).join("")
-    : `<p style="color: var(--muted);">No skills extracted.</p>`;
+  const cats = data.profile.skill_categories;
+  if (cats && Object.keys(cats).length) {
+    skillsEl.innerHTML = Object.entries(cats)
+      .map(
+        ([cat, list]) => `
+        <div style="margin-bottom:0.75rem;">
+          <div style="font-size:0.76rem; font-weight:700; text-transform:uppercase; letter-spacing:0.05em; color:var(--volt); margin-bottom:0.25rem;">${cat}</div>
+          <div>${list.map((s) => `<span class="badge">${s}</span>`).join("")}</div>
+        </div>`
+      )
+      .join("");
+  } else {
+    skillsEl.innerHTML = data.profile.skills.length
+      ? data.profile.skills.map((s) => `<span class="badge">${s}</span>`).join("")
+      : `<p style="color: var(--muted);">No skills extracted.</p>`;
+  }
 
   const checkEl = document.getElementById("res-checklist");
   checkEl.innerHTML = data.checklist
@@ -202,29 +215,92 @@ function renderResults(data) {
     .join("");
 }
 
-// Recruiter Batch Ranking
+// Recruiter Batch Ranking (supports cumulative multi-file selection + drag & drop)
+const batchDropzone = document.getElementById("batch-dropzone");
+const batchInput = document.getElementById("batch-files");
+const batchFileListEl = document.getElementById("batch-file-list");
+let batchFiles = [];
+
+function renderBatchFileList() {
+  if (!batchFiles.length) {
+    batchFileListEl.innerHTML = "";
+    return;
+  }
+  batchFileListEl.innerHTML =
+    batchFiles
+      .map(
+        (f, idx) =>
+          `<span class="badge">${f.name} <button type="button" data-remove-idx="${idx}" style="background:none;border:none;color:var(--volt);cursor:pointer;font-weight:800;margin-left:4px;">×</button></span>`
+      )
+      .join("") +
+    ` <button type="button" id="batch-clear-btn" class="btn btn-outline" style="padding:0.25rem 0.6rem;font-size:0.75rem;margin-left:0.35rem;">Clear</button>`;
+
+  batchFileListEl.querySelectorAll("[data-remove-idx]").forEach((btn) => {
+    btn.addEventListener("click", () => {
+      batchFiles.splice(Number(btn.dataset.removeIdx), 1);
+      renderBatchFileList();
+    });
+  });
+  const clearBtn = document.getElementById("batch-clear-btn");
+  if (clearBtn) {
+    clearBtn.addEventListener("click", () => {
+      batchFiles = [];
+      batchInput.value = "";
+      renderBatchFileList();
+    });
+  }
+}
+
+function addBatchFiles(fileList) {
+  const errEl = document.getElementById("batch-error");
+  errEl.classList.add("hidden");
+  for (const f of fileList) {
+    const lower = f.name.toLowerCase();
+    if (!ALLOWED_EXTS.some((ext) => lower.endsWith(ext))) continue;
+    const exists = batchFiles.some((b) => b.name === f.name && b.size === f.size);
+    if (!exists) batchFiles.push(f);
+  }
+  renderBatchFileList();
+}
+
+batchDropzone.addEventListener("dragover", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  batchDropzone.classList.add("dragover");
+});
+batchDropzone.addEventListener("dragleave", () => batchDropzone.classList.remove("dragover"));
+batchDropzone.addEventListener("drop", (e) => {
+  e.preventDefault();
+  e.stopPropagation();
+  batchDropzone.classList.remove("dragover");
+  if (e.dataTransfer?.files?.length) addBatchFiles(e.dataTransfer.files);
+});
+batchInput.addEventListener("change", () => {
+  if (batchInput.files?.length) addBatchFiles(batchInput.files);
+  batchInput.value = "";
+});
+
 document.getElementById("batch-form").addEventListener("submit", async (e) => {
   e.preventDefault();
-  const filesInput = document.getElementById("batch-files");
   const errEl = document.getElementById("batch-error");
   const statusEl = document.getElementById("batch-status");
   const btn = document.getElementById("batch-btn");
 
   errEl.classList.add("hidden");
-  if (!filesInput.files.length) {
-    errEl.textContent = "Please select one or more resume files.";
+  if (!batchFiles.length) {
+    errEl.textContent = "Please select or drop one or more resume files.";
     errEl.classList.remove("hidden");
     return;
   }
 
   const formData = new FormData();
-  for (const f of filesInput.files) {
+  for (const f of batchFiles) {
     formData.append("files", f);
   }
   formData.append("target_jd", document.getElementById("batch-jd").value || "");
 
   btn.disabled = true;
-  statusEl.textContent = `Ranking ${filesInput.files.length} resume(s)...`;
+  statusEl.textContent = `Ranking ${batchFiles.length} resume(s)...`;
 
   try {
     const resp = await fetch("/api/batch-rank", { method: "POST", body: formData });

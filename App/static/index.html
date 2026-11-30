@@ -5,7 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BROHUHA — AI Resume Analyzer</title>
   <link rel="icon" type="image/svg+xml" href="/logo/favicon.svg" />
-  <link rel="stylesheet" href="/static/styles.css?v=4" />
+  <link rel="stylesheet" href="/static/styles.css?v=8" />
 </head>
 <body>
   <header class="navbar">
@@ -18,25 +18,53 @@
       <button class="nav-btn" data-view="history">History</button>
       <button class="nav-btn" data-view="about">About</button>
     </nav>
+    <button id="open-ai-window-top" class="nav-cta hidden" type="button">
+      AI Performance ↗
+    </button>
   </header>
+
+  <section class="hero-banner">
+    <div class="hero-inner">
+      <div>
+        <div class="kicker">/WELCOME</div>
+        <h1 class="hero-display">PARSE.<br />ANALYZE.<br />MATCH.</h1>
+      </div>
+      <div>
+        <p class="hero-sub">
+          Offline multi-modal AI resume screening — combining RapidOCR vision, spaCy entity extraction,
+          and SentenceTransformer embeddings across 36 career roles.
+        </p>
+        <a href="#analyze-form" class="btn btn-accent">Start Resume Scan</a>
+      </div>
+    </div>
+  </section>
+
+  <section class="volt-band">
+    <div class="volt-inner">
+      <div class="volt-grid">
+        <div>
+          <h4>Multi-Format Parsing</h4>
+          <p>Drop PDF, DOCX, JPG, or PNG resumes. Built-in RapidOCR handles scanned image resumes offline.</p>
+        </div>
+        <div>
+          <h4>36-Role Semantic Fit</h4>
+          <p>384-dimensional embeddings rank your top career matches and compare against any Job Description.</p>
+        </div>
+      </div>
+      <div style="text-align: right;">
+        <div class="kicker" style="color: #1e293b; margin-bottom: 0.25rem;">/01</div>
+        <div class="volt-title">Intelligence</div>
+      </div>
+    </div>
+  </section>
 
   <main class="container">
     <!-- ANALYZER VIEW -->
     <section id="view-analyzer">
-      <div class="card hero">
-        <div>
-          <h1>Smart Resume Analysis &amp; Role Fit</h1>
-          <p>Upload your PDF resume for instant skill extraction, section scoring, and local semantic AI matching.</p>
-        </div>
-        <button id="open-ai-window-top" class="btn btn-accent hidden" type="button">
-          Open AI Score &amp; Performance ↗
-        </button>
-      </div>
-
       <div class="card">
-        <form id="analyze-form">
-          <div class="grid-2">
-            <div>
+        <div class="upload-grid">
+          <form id="analyze-form">
+            <div style="margin-bottom: 1.1rem;">
               <label class="field-label">Upload Resume (PDF, DOCX, or Image)</label>
               <div id="dropzone" class="dropzone">
                 <p><strong>Drag &amp; drop</strong> your resume here or click to browse</p>
@@ -47,25 +75,25 @@
             </div>
             <div>
               <label class="field-label" for="target-jd">Target Job Description (Optional — for Semantic ATS Score)</label>
-              <textarea id="target-jd" rows="6" placeholder="Paste a target job description to compute semantic ATS match, missing skills, and tailored interview prep..."></textarea>
+              <textarea id="target-jd" rows="5" placeholder="Paste a target job description to compute semantic ATS match, missing skills, and tailored interview prep..."></textarea>
             </div>
-          </div>
 
-          <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
-            <button id="analyze-btn" class="btn btn-primary" type="submit">Analyze Resume</button>
-            <span id="analyze-status" style="color: var(--muted); font-size: 0.9rem;"></span>
-          </div>
-          <div id="analyze-error" class="status-banner error hidden"></div>
-        </form>
-      </div>
+            <div style="margin-top: 1.15rem; display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+              <button id="analyze-btn" class="btn btn-primary" type="submit">Analyze Resume</button>
+              <span id="analyze-status" style="color: var(--muted); font-size: 0.9rem;"></span>
+            </div>
+            <div id="analyze-error" class="status-banner error hidden"></div>
+          </form>
 
-      <!-- LIVE FILE PREVIEW -->
-      <div id="resume-preview-card" class="card hidden">
-        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.75rem;">
-          <h3>Resume Preview</h3>
-          <span id="preview-meta" style="color:var(--muted); font-size:0.88rem;"></span>
+          <!-- LIVE FILE PREVIEW INSIDE UPLOAD SECTION -->
+          <div id="resume-preview-card" class="preview-panel hidden">
+            <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.75rem;">
+              <h3 style="font-size:0.95rem; text-transform:uppercase; letter-spacing:0.05em; color:var(--volt);">Resume Preview</h3>
+              <span id="preview-meta" style="color:var(--muted); font-size:0.82rem;"></span>
+            </div>
+            <div id="resume-preview-body"></div>
+          </div>
         </div>
-        <div id="resume-preview-body"></div>
       </div>
 
       <!-- RESULTS -->
@@ -133,9 +161,13 @@
         <form id="batch-form">
           <div class="grid-2">
             <div>
-              <label class="field-label" for="batch-files">Select Multiple Resumes</label>
-              <input id="batch-files" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" multiple required />
-              <p style="font-size: 0.84rem; color: var(--muted); margin-top: 0.4rem;">Hold Ctrl/Shift to select multiple files.</p>
+              <label class="field-label">Select or Drop Multiple Resumes</label>
+              <div id="batch-dropzone" class="dropzone" style="padding: 1.4rem 1rem;">
+                <p><strong>Drag &amp; drop</strong> multiple resumes or click to add files</p>
+                <p style="font-size: 0.82rem; color: var(--muted); margin-top: 0.25rem;">You can select multiple files at once or add more in separate picks</p>
+                <input id="batch-files" type="file" accept=".pdf,.docx,.jpg,.jpeg,.png" multiple />
+              </div>
+              <div id="batch-file-list" style="margin-top: 0.65rem;"></div>
             </div>
             <div>
               <label class="field-label" for="batch-jd">Target Job Description</label>
@@ -212,6 +244,6 @@
     </section>
   </main>
 
-  <script src="/static/app.js?v=5"></script>
+  <script src="/static/app.js?v=8"></script>
 </body>
 </html>
