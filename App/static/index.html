@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BROHUHA — AI Resume Analyzer</title>
+  <link rel="icon" type="image/svg+xml" href="/logo/favicon.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <img src="/logo/logo.svg" alt="BROHUHA AI Resume Analyzer" />
+    </div>
+    <nav class="nav-links">
+      <button class="nav-btn active" data-view="analyzer">Analyzer</button>
+      <button class="nav-btn" data-view="about">About</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <!-- ANALYZER VIEW -->
+    <section id="view-analyzer">
+      <div class="card hero">
+        <div>
+          <h1>Smart Resume Analysis &amp; Role Fit</h1>
+          <p>Upload your PDF resume for instant skill extraction, section scoring, and local semantic AI matching.</p>
+        </div>
+        <button id="open-ai-window-top" class="btn btn-accent hidden" type="button">
+          Open AI Score &amp; Performance ↗
+        </button>
+      </div>
+
+      <div class="card">
+        <form id="analyze-form">
+          <div class="grid-2">
+            <div>
+              <label class="field-label">Upload Resume (PDF)</label>
+              <div id="dropzone" class="dropzone">
+                <p><strong>Drag &amp; drop</strong> your PDF here or click to browse</p>
+                <p style="font-size: 0.84rem; color: var(--muted); margin-top: 0.25rem;">PDF files only</p>
+                <input id="resume-file" type="file" accept=".pdf" />
+                <div id="selected-file-name" class="file-name"></div>
+              </div>
+            </div>
+            <div>
+              <label class="field-label" for="target-jd">Target Job Description (Optional — for Semantic ATS Score)</label>
+              <textarea id="target-jd" rows="6" placeholder="Paste a target job description to compute semantic ATS match, missing skills, and tailored interview prep..."></textarea>
+            </div>
+          </div>
+
+          <div style="margin-top: 1.25rem; display: flex; gap: 0.75rem; align-items: center; flex-wrap: wrap;">
+            <button id="analyze-btn" class="btn btn-primary" type="submit">Analyze Resume</button>
+            <span id="analyze-status" style="color: var(--muted); font-size: 0.9rem;"></span>
+          </div>
+          <div id="analyze-error" class="status-banner error hidden"></div>
+        </form>
+      </div>
+
+      <!-- RESULTS -->
+      <div id="results-section" class="hidden">
+        <div class="card">
+          <div class="hero" style="margin-bottom: 1rem;">
+            <div>
+              <h2 id="res-name">Candidate Profile</h2>
+              <p id="res-contact" style="color: var(--muted);"></p>
+            </div>
+            <button id="open-ai-window-btn" class="btn btn-accent" type="button">
+              Open AI Model Score &amp; Performance Window ↗
+            </button>
+          </div>
+
+          <div class="grid-4">
+            <div class="metric-box">
+              <div class="metric-label">Overall AI Score</div>
+              <div class="metric-value" id="res-ai-score">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Resume Structure</div>
+              <div class="metric-value" id="res-structure-score">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Best Role Fit</div>
+              <div class="metric-value" style="font-size: 1.15rem;" id="res-top-role">—</div>
+            </div>
+            <div class="metric-box">
+              <div class="metric-label">Experience Level</div>
+              <div class="metric-value" style="font-size: 1.15rem;" id="res-exp-level">—</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="grid-2">
+          <div class="card">
+            <h3 style="margin-bottom: 0.75rem;">Extracted Skills</h3>
+            <div id="res-skills"></div>
+          </div>
+
+          <div class="card">
+            <h3 style="margin-bottom: 0.75rem;">Resume Section Checklist</h3>
+            <div id="res-checklist"></div>
+          </div>
+        </div>
+
+        <div class="card">
+          <h3 style="margin-bottom: 0.75rem;">Recommended Courses</h3>
+          <div id="res-courses" class="grid-2"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ABOUT VIEW -->
+    <section id="view-about" class="hidden">
+      <div class="card">
+        <h2 style="margin-bottom: 0.75rem;">About BROHUHA AI Resume Analyzer</h2>
+        <p style="color: var(--muted); margin-bottom: 1rem;">
+          Built by <strong>BROHUHA</strong> as a 3rd-year degree project. Combines PDF resume parsing with a local
+          SentenceTransformer semantic AI model (<code>all-MiniLM-L6-v2</code>) for offline role prediction,
+          ATS matching, impact auditing, and interview preparation.
+        </p>
+        <p style="color: var(--muted);">
+          Use the <strong>Open AI Model Score &amp; Performance Window</strong> button after analyzing a resume to inspect
+          model inference latency, embedding dimensions, role-fit distribution, and tailored interview questions.
+        </p>
+      </div>
+    </section>
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>

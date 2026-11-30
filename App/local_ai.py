@@ -324,6 +324,30 @@ def load_embedding_model():
     return SentenceTransformer(MODEL_NAME)
 
 
+@lru_cache(maxsize=1)
+def _get_role_embeddings():
+    """Pre-compute and cache embeddings for all 12 static role profiles."""
+    model = load_embedding_model()
+    role_names = list(ROLE_PROFILES.keys())
+    role_texts = [ROLE_PROFILES[r]["description"] for r in role_names]
+    vecs = model.encode(role_texts, normalize_embeddings=True)
+    return role_names, vecs
+
+
+@lru_cache(maxsize=1)
+def _get_question_embeddings():
+    """Pre-compute and cache embeddings for the interview question bank."""
+    model = load_embedding_model()
+    q_texts = [f"{q['topic']}: {q['question']}" for q in INTERVIEW_QUESTION_BANK]
+    return model.encode(q_texts, normalize_embeddings=True)
+
+
+def encode_text(text: str):
+    """Encode a single text string with the cached embedding model."""
+    model = load_embedding_model()
+    return model.encode([text], normalize_embeddings=True)[0]
+
+
 def extract_canonical_skills(text: str) -> list[str]:
     """Extract normalized skills from arbitrary text using regex taxonomy."""
     lowered = text.lower()
@@ -343,15 +367,11 @@ def _cosine_pct(vec_a, vec_b) -> float:
     return round(scaled, 1)
 
 
-def predict_top_roles(resume_text: str, top_k: int = 3) -> list[dict[str, Any]]:
+def predict_top_roles(resume_text: str, top_k: int = 3, resume_vec=None) -> list[dict[str, Any]]:
     """Rank all curated roles by semantic similarity to the resume."""
-    model = load_embedding_model()
-    role_names = list(ROLE_PROFILES.keys())
-    role_texts = [ROLE_PROFILES[r]["description"] for r in role_names]
-
-    embeddings = model.encode([resume_text] + role_texts, normalize_embeddings=True)
-    resume_vec = embeddings[0]
-    role_vecs = embeddings[1:]
+    role_names, role_vecs = _get_role_embeddings()
+    if resume_vec is None:
+        resume_vec = encode_text(resume_text)
 
     resume_skills = set(extract_canonical_skills(resume_text))
     results: list[dict[str, Any]] = []
@@ -377,11 +397,12 @@ def predict_top_roles(resume_text: str, top_k: int = 3) -> list[dict[str, Any]]:
     return results[:top_k]
 
 
-def compute_ats_match(resume_text: str, jd_text: str) -> dict[str, Any]:
+def compute_ats_match(resume_text: str, jd_text: str, resume_vec=None) -> dict[str, Any]:
     """Compute semantic ATS match and skill gap between resume and job description."""
-    model = load_embedding_model()
-    vecs = model.encode([resume_text, jd_text], normalize_embeddings=True)
-    semantic_pct = _cosine_pct(vecs[0], vecs[1])
+    if resume_vec is None:
+        resume_vec = encode_text(resume_text)
+    jd_vec = encode_text(jd_text)
+    semantic_pct = _cosine_pct(resume_vec, jd_vec)
 
     resume_skills = set(extract_canonical_skills(resume_text))
     jd_skills = extract_canonical_skills(jd_text)
@@ -467,12 +488,10 @@ def recommend_interview_questions(
     top_k: int = 5,
 ) -> list[dict[str, str]]:
     """Retrieve the most relevant interview questions using semantic similarity."""
-    model = load_embedding_model()
     query = f"Target role: {top_role}. Missing skills: {', '.join(missing_skills)}. Resume: {resume_text[:1200]}"
-    q_texts = [f"{q['topic']}: {q['question']}" for q in INTERVIEW_QUESTION_BANK]
-
-    vecs = model.encode([query] + q_texts, normalize_embeddings=True)
-    sims = cosine_similarity([vecs[0]], vecs[1:])[0]
+    query_vec = encode_text(query)
+    q_vecs = _get_question_embeddings()
+    sims = cosine_similarity([query_vec], q_vecs)[0]
 
     ranked = sorted(
         zip(sims, INTERVIEW_QUESTION_BANK),

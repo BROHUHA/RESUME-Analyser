@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BROHUHA — AI Model Score &amp; Performance</title>
+  <link rel="icon" type="image/svg+xml" href="/logo/favicon.svg" />
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="navbar">
+    <div class="brand">
+      <img src="/logo/logo.svg" alt="BROHUHA AI Resume Analyzer" />
+    </div>
+    <div style="display: flex; gap: 0.6rem;">
+      <button id="download-report-btn" class="btn btn-primary" type="button">Download Report (.md)</button>
+      <button class="btn btn-outline" type="button" onclick="window.close()">Close Window</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div id="perf-missing" class="status-banner error hidden">
+      No analysis session found. Please upload and analyze a resume in the main window first.
+    </div>
+
+    <div id="perf-content" class="hidden">
+      <div class="card hero">
+        <div>
+          <h1 id="perf-title">AI Model Score &amp; Performance</h1>
+          <p id="perf-subtitle"></p>
+        </div>
+        <div class="metric-box" style="min-width: 170px; text-align: center;">
+          <div class="metric-label">Overall AI Score</div>
+          <div class="metric-value" id="perf-overall-score" style="color: var(--primary);">—</div>
+        </div>
+      </div>
+
+      <!-- MODEL TELEMETRY -->
+      <div class="card">
+        <h2 style="margin-bottom: 1rem;">Model Performance &amp; Latency</h2>
+        <div class="grid-4">
+          <div class="metric-box">
+            <div class="metric-label">Embedding Model</div>
+            <div class="metric-value" style="font-size: 1.05rem;" id="tel-model">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Vector Dimension</div>
+            <div class="metric-value" id="tel-dim">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Parser Latency</div>
+            <div class="metric-value" id="tel-parser">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">AI Inference Latency</div>
+            <div class="metric-value" id="tel-ai">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- ATS & ROLE FIT -->
+      <div class="grid-2">
+        <div class="card">
+          <h2 style="margin-bottom: 0.85rem;">Semantic ATS &amp; JD Match</h2>
+          <div id="ats-block"></div>
+        </div>
+
+        <div class="card">
+          <h2 style="margin-bottom: 0.85rem;">Role Fit Distribution (Top 5)</h2>
+          <div id="roles-block"></div>
+        </div>
+      </div>
+
+      <!-- IMPACT & HEALTH -->
+      <div class="card">
+        <h2 style="margin-bottom: 0.85rem;">Impact &amp; Resume Health Audit</h2>
+        <div class="grid-4" style="margin-bottom: 1rem;">
+          <div class="metric-box">
+            <div class="metric-label">Word Count</div>
+            <div class="metric-value" id="hl-words">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Read Time</div>
+            <div class="metric-value" id="hl-read">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Section Completeness</div>
+            <div class="metric-value" id="hl-sec">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Quantified Metrics</div>
+            <div class="metric-value" id="hl-metrics">—</div>
+          </div>
+        </div>
+        <div id="impact-details"></div>
+      </div>
+
+      <!-- INTERVIEW PREP -->
+      <div class="card">
+        <h2 style="margin-bottom: 0.85rem;">Tailored Interview Questions</h2>
+        <div id="interview-block"></div>
+      </div>
+    </div>
+  </main>
+
+  <script src="/static/ai_performance.js"></script>
+</body>
+</html>
