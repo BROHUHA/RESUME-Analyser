@@ -161,53 +161,6 @@ document.getElementById("analyze-form").addEventListener("submit", async (e) => 
   }
 });
 
-async function loadHistory() {
-  const tbody = document.getElementById("history-table-body");
-  try {
-    const resp = await fetch("/api/history");
-    const data = await resp.json();
-    if (!data.items.length) {
-      tbody.innerHTML = `<tr><td colspan="6" style="color:var(--muted);">No analyses saved yet.</td></tr>`;
-      return;
-    }
-    tbody.innerHTML = data.items
-      .map(
-        (r) => `
-        <tr>
-          <td><strong>${r.candidate_name}</strong><br/><span style="color:var(--muted);font-size:0.8rem;">${r.email}</span></td>
-          <td>${r.predicted_role}</td>
-          <td>${r.resume_score}/100</td>
-          <td>${r.ats_score !== null ? r.ats_score + "%" : "—"}</td>
-          <td>${r.pdf_name}</td>
-          <td>${r.created_at}</td>
-        </tr>`
-      )
-      .join("");
-  } catch (_) {}
-}
-
-document.getElementById("refresh-history-btn").addEventListener("click", loadHistory);
-
-let rolesLoaded = false;
-async function loadSupportedRoles() {
-  if (rolesLoaded) return;
-  try {
-    const resp = await fetch("/api/roles");
-    const data = await resp.json();
-    document.getElementById("supported-roles-count").textContent = data.total_roles;
-    document.getElementById("supported-roles-grid").innerHTML = data.roles
-      .map(
-        (r) => `
-        <div class="metric-box">
-          <div style="font-weight:700; margin-bottom:0.35rem;">${r.role}</div>
-          <div>${r.core_skills.map((s) => `<span class="badge">${s}</span>`).join("")}</div>
-        </div>`
-      )
-      .join("");
-    rolesLoaded = true;
-  } catch (_) {}
-}
-
 function renderResults(data) {
   document.getElementById("results-section").classList.remove("hidden");
   document.getElementById("open-ai-window-top").classList.remove("hidden");
