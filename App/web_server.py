@@ -11,6 +11,7 @@ import uuid
 from pathlib import Path
 from typing import Any
 
+import docx2txt
 from fastapi import FastAPI, File, Form, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -18,7 +19,9 @@ from pdfminer.converter import TextConverter
 from pdfminer.layout import LAParams
 from pdfminer.pdfinterp import PDFPageInterpreter, PDFResourceManager
 from pdfminer.pdfpage import PDFPage
-from pyresparser import ResumeParser
+from pyresparser import ResumeParser, utils as pyres_utils
+from rapidocr_onnxruntime import RapidOCR
+from spacy.matcher import Matcher
 
 from Courses import (
     android_course,
@@ -29,6 +32,7 @@ from Courses import (
 )
 from local_ai import (
     MODEL_NAME,
+    ROLE_PROFILES,
     _get_question_embeddings,
     _get_role_embeddings,
     analyze_action_verbs_and_impact,
@@ -36,6 +40,8 @@ from local_ai import (
     compute_ats_match,
     compute_resume_health,
     encode_text,
+    evaluate_model_benchmark,
+    extract_canonical_skills,
     predict_top_roles,
     recommend_interview_questions,
 )
@@ -53,6 +59,8 @@ app.mount("/static", StaticFiles(directory=str(STATIC_DIR)), name="static")
 app.mount("/logo", StaticFiles(directory=str(LOGO_DIR)), name="logo")
 
 ANALYSIS_CACHE: dict[str, dict[str, Any]] = {}
+OCR_ENGINE: RapidOCR | None = None
+ALLOWED_EXTENSIONS = {".pdf", ".docx", ".jpg", ".jpeg", ".png"}
 
 
 def get_db() -> sqlite3.Connection:
@@ -88,7 +96,8 @@ init_db()
 
 @app.on_event("startup")
 def warmup_models() -> None:
-    """Preload embedding model, static role/question vectors, and cache spaCy load."""
+    """Preload embedding model, OCR engine, static vectors, and cache spaCy load."""
+    global OCR_ENGINE
     import functools
     import spacy
 
@@ -96,6 +105,7 @@ def warmup_models() -> None:
     spacy.load("en_core_web_sm")
     _get_role_embeddings()
     _get_question_embeddings()
+    OCR_ENGINE = RapidOCR()
 
 
 def extract_pdf_text(file_path: Path) -> str:
@@ -164,13 +174,62 @@ async def serve_ai_performance():
     return FileResponse(STATIC_DIR / "ai_performance.html")
 
 
+def extract_image_text(file_path: Path) -> str:
+    """Run RapidOCR deep learning OCR on a JPEG/PNG resume image."""
+    global OCR_ENGINE
+    if OCR_ENGINE is None:
+        OCR_ENGINE = RapidOCR()
+    result, _ = OCR_ENGINE(str(file_path))
+    if not result:
+        return ""
+    return "\n".join(line[1] for line in result if len(line) >= 2)
+
+
+def parse_profile_from_text(text: str) -> dict[str, Any]:
+    """Extract candidate name, email, phone, and skills from OCR text."""
+    import spacy
+
+    nlp = spacy.load("en_core_web_sm")
+    doc = nlp(" ".join(text.split()))
+    matcher = Matcher(nlp.vocab)
+    return {
+        "name": pyres_utils.extract_name(doc, matcher=matcher) or "Candidate",
+        "email": pyres_utils.extract_email(text) or "Not found",
+        "mobile_number": pyres_utils.extract_mobile_number(text, None) or "Not found",
+        "skills": [s.title() for s in extract_canonical_skills(text)],
+        "no_of_pages": 1,
+    }
+
+
+def _extract_resume_and_profile(save_path: Path, ext: str) -> tuple[str, dict[str, Any], bool]:
+    """Extract raw text, structured profile, and whether OCR was used."""
+    if ext == ".pdf":
+        parsed = ResumeParser(str(save_path)).get_extracted_data() or {}
+        resume_text = extract_pdf_text(save_path)
+        return resume_text, parsed, False
+    if ext == ".docx":
+        parsed = ResumeParser(str(save_path)).get_extracted_data() or {}
+        resume_text = docx2txt.process(str(save_path)) or ""
+        return resume_text, parsed, False
+
+    resume_text = extract_image_text(save_path)
+    if not resume_text.strip():
+        raise HTTPException(status_code=400, detail=f"Could not detect readable text in {save_path.name}.")
+    parsed = parse_profile_from_text(resume_text)
+    return resume_text, parsed, True
+
+
 @app.post("/api/analyze")
 async def analyze_resume(
     file: UploadFile = File(...),
     target_jd: str = Form(""),
 ):
-    if not file.filename or not file.filename.lower().endswith(".pdf"):
-        raise HTTPException(status_code=400, detail="Please upload a valid PDF file.")
+    ext = Path(file.filename or "").suffix.lower()
+    if not file.filename or ext not in ALLOWED_EXTENSIONS:
+        raise HTTPException(
+            status_code=400,
+            detail="Please upload a valid PDF, DOCX, JPG, JPEG, or PNG file.",
+        )
 
     safe_name = os.path.basename(file.filename)
     save_path = UPLOAD_DIR / safe_name
@@ -180,10 +239,9 @@ async def analyze_resume(
 
     total_start = time.perf_counter()
 
-    # Stage 1: Resume parsing
+    # Stage 1: Resume parsing (PDF, DOCX, or Image OCR)
     parse_start = time.perf_counter()
-    parsed = ResumeParser(str(save_path)).get_extracted_data() or {}
-    resume_text = extract_pdf_text(save_path)
+    resume_text, parsed, ocr_used = _extract_resume_and_profile(save_path, ext)
     parser_ms = round((time.perf_counter() - parse_start) * 1000, 1)
 
     # Stage 2: Local semantic AI inference
@@ -254,12 +312,12 @@ async def analyze_resume(
             "report_md": report_md,
         },
         "performance": {
-            "model_name": MODEL_NAME,
+            "model_name": f"{MODEL_NAME} + RapidOCR" if ocr_used else MODEL_NAME,
             "embedding_dim": 384,
             "parser_ms": parser_ms,
             "ai_inference_ms": ai_ms,
             "total_ms": total_ms,
-            "roles_evaluated": 12,
+            "roles_evaluated": len(ROLE_PROFILES),
         },
     }
 
@@ -295,3 +353,99 @@ async def get_analysis(analysis_id: str):
     if analysis_id not in ANALYSIS_CACHE:
         raise HTTPException(status_code=404, detail="Analysis session not found. Please upload a resume first.")
     return JSONResponse(ANALYSIS_CACHE[analysis_id])
+
+
+@app.get("/api/model-benchmark")
+async def get_model_benchmark():
+    """Return offline accuracy, precision, recall, and F1 benchmark metrics."""
+    return JSONResponse(evaluate_model_benchmark())
+
+
+@app.get("/api/roles")
+async def list_supported_roles():
+    """Return all supported job positions and their core skills."""
+    return {
+        "total_roles": len(ROLE_PROFILES),
+        "roles": [
+            {"role": name, "core_skills": info["core_skills"]}
+            for name, info in ROLE_PROFILES.items()
+        ],
+    }
+
+
+@app.get("/api/history")
+async def get_analysis_history():
+    """Return recent saved resume analyses from SQLite."""
+    with get_db() as conn:
+        rows = conn.execute(
+            "SELECT id, candidate_name, email, predicted_role, resume_score, ats_score, pdf_name, created_at "
+            "FROM analyses ORDER BY created_at DESC LIMIT 25"
+        ).fetchall()
+    return {"items": [dict(r) for r in rows]}
+
+
+@app.post("/api/batch-rank")
+async def batch_rank_resumes(
+    files: list[UploadFile] = File(...),
+    target_jd: str = Form(""),
+):
+    """Rank multiple resumes against a Job Description or best role fit."""
+    if not files:
+        raise HTTPException(status_code=400, detail="Please upload at least one resume.")
+
+    start = time.perf_counter()
+    ranked: list[dict[str, Any]] = []
+
+    for upload in files:
+        ext = Path(upload.filename or "").suffix.lower()
+        if not upload.filename or ext not in ALLOWED_EXTENSIONS:
+            continue
+        safe_name = os.path.basename(upload.filename)
+        save_path = UPLOAD_DIR / safe_name
+        with open(save_path, "wb") as f:
+            f.write(await upload.read())
+
+        resume_text, parsed, ocr_used = _extract_resume_and_profile(save_path, ext)
+        resume_vec = encode_text(resume_text)
+        top_roles = predict_top_roles(resume_text, top_k=1, resume_vec=resume_vec)
+        primary_role = top_roles[0]["role"] if top_roles else "Software Developer"
+        role_score = top_roles[0]["score_pct"] if top_roles else 0.0
+
+        if target_jd.strip():
+            ats = compute_ats_match(resume_text, target_jd, resume_vec=resume_vec)
+            rank_score = ats["ats_score"]
+            matched = ats["matched_skills"]
+            missing = ats["missing_skills"]
+        else:
+            rank_score = role_score
+            matched = top_roles[0]["matched_skills"] if top_roles else []
+            missing = top_roles[0]["missing_skills"] if top_roles else []
+
+        ranked.append(
+            {
+                "file_name": safe_name,
+                "candidate_name": parsed.get("name") or safe_name,
+                "email": parsed.get("email") or "Not found",
+                "predicted_role": primary_role,
+                "rank_score": rank_score,
+                "matched_skills": matched,
+                "missing_skills": missing,
+                "ocr_used": ocr_used,
+            }
+        )
+
+    if not ranked:
+        raise HTTPException(status_code=400, detail="No valid PDF, DOCX, JPG, or PNG resumes were uploaded.")
+
+    ranked.sort(key=lambda item: item["rank_score"], reverse=True)
+    for idx, item in enumerate(ranked, start=1):
+        item["rank"] = idx
+
+    return JSONResponse(
+        {
+            "total_candidates": len(ranked),
+            "jd_provided": bool(target_jd.strip()),
+            "elapsed_ms": round((time.perf_counter() - start) * 1000, 1),
+            "candidates": ranked,
+        }
+    )

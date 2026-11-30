@@ -121,6 +121,30 @@ async function initPerformanceWindow() {
     a.download = "BROHUHA_AI_Resume_Report.md";
     a.click();
   });
+
+  // Model evaluation benchmark
+  try {
+    const bmResp = await fetch("/api/model-benchmark");
+    if (bmResp.ok) {
+      const bm = await bmResp.json();
+      document.getElementById("bm-top1").textContent = `${bm.top1_accuracy_pct}%`;
+      document.getElementById("bm-top3").textContent = `${bm.top3_accuracy_pct}%`;
+      document.getElementById("bm-prec").textContent = `${bm.precision_pct}%`;
+      document.getElementById("bm-f1").textContent = `${bm.f1_score_pct}%`;
+      document.getElementById("bm-table-body").innerHTML = bm.samples
+        .map(
+          (s) => `
+          <tr>
+            <td>${s.expected}</td>
+            <td>${s.predicted}</td>
+            <td>${s.confidence_pct}%</td>
+            <td>${s.top1_match ? "✅" : "❌"}</td>
+            <td>${s.top3_match ? "✅" : "❌"}</td>
+          </tr>`
+        )
+        .join("");
+    }
+  } catch (_) {}
 }
 
 initPerformanceWindow();

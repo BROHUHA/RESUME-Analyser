@@ -100,6 +100,43 @@
         <h2 style="margin-bottom: 0.85rem;">Tailored Interview Questions</h2>
         <div id="interview-block"></div>
       </div>
+
+      <!-- MODEL BENCHMARK EVALUATION -->
+      <div class="card">
+        <h2 style="margin-bottom: 0.85rem;">AI Model Evaluation Benchmark (36-Role Test Set)</h2>
+        <div class="grid-4" style="margin-bottom: 1rem;">
+          <div class="metric-box">
+            <div class="metric-label">Top-1 Accuracy</div>
+            <div class="metric-value" id="bm-top1">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Top-3 Accuracy</div>
+            <div class="metric-value" id="bm-top3">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Weighted Precision</div>
+            <div class="metric-value" id="bm-prec">—</div>
+          </div>
+          <div class="metric-box">
+            <div class="metric-label">Weighted F1-Score</div>
+            <div class="metric-value" id="bm-f1">—</div>
+          </div>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Ground Truth Role</th>
+                <th>Predicted Role (Top-1)</th>
+                <th>Confidence</th>
+                <th>Top-1</th>
+                <th>Top-3</th>
+              </tr>
+            </thead>
+            <tbody id="bm-table-body"></tbody>
+          </table>
+        </div>
+      </div>
     </div>
   </main>
 

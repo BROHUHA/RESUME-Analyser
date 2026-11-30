@@ -11,6 +11,7 @@ import re
 from functools import lru_cache
 from typing import Any
 
+from sklearn.metrics import accuracy_score, precision_recall_fscore_support
 from sklearn.metrics.pairwise import cosine_similarity
 
 MODEL_NAME = "all-MiniLM-L6-v2"
@@ -138,6 +139,230 @@ ROLE_PROFILES: dict[str, dict[str, Any]] = {
             "python", "java", "ci/cd", "jira",
         ],
     },
+    "AI / GenAI Engineer": {
+        "description": (
+            "Generative AI large language models llm rag retrieval augmented generation "
+            "langchain llamaindex vector database embeddings prompt engineering huggingface python fastapi"
+        ),
+        "core_skills": [
+            "python", "llm", "rag", "langchain", "transformers",
+            "nlp", "fastapi", "prompt engineering", "vector database",
+        ],
+    },
+    "Data Engineer": {
+        "description": (
+            "Data engineering etl data pipelines apache spark airflow kafka snowflake bigquery "
+            "data warehouse sql python aws glue parquet"
+        ),
+        "core_skills": [
+            "python", "sql", "spark", "airflow", "kafka",
+            "etl", "snowflake", "aws", "docker",
+        ],
+    },
+    "Cloud Architect": {
+        "description": (
+            "Cloud architecture enterprise aws azure gcp serverless lambda microservices "
+            "iam vpc terraform kubernetes high availability distributed systems"
+        ),
+        "core_skills": [
+            "aws", "azure", "gcp", "terraform", "kubernetes",
+            "microservices", "docker", "networking", "serverless",
+        ],
+    },
+    "Site Reliability Engineer (SRE)": {
+        "description": (
+            "Site reliability engineering sre observability prometheus grafana incident response "
+            "linux kubernetes docker terraform python bash slo sla"
+        ),
+        "core_skills": [
+            "kubernetes", "docker", "linux", "prometheus", "grafana",
+            "terraform", "python", "bash", "ci/cd",
+        ],
+    },
+    "Flutter / Mobile Cross-Platform": {
+        "description": (
+            "Cross platform mobile app development flutter dart react native firebase "
+            "rest api state management bloc provider android ios"
+        ),
+        "core_skills": [
+            "flutter", "dart", "react native", "firebase", "rest api",
+            "git", "sqlite",
+        ],
+    },
+    "Game Developer": {
+        "description": (
+            "Game development unity unreal engine c# c++ 3d graphics shaders physics "
+            "gameplay programming blender multiplayer"
+        ),
+        "core_skills": [
+            "unity", "unreal engine", "c#", "c++", "git",
+        ],
+    },
+    "Embedded Systems / IoT Engineer": {
+        "description": (
+            "Embedded systems firmware iot microcontrollers c c++ embedded linux rtos "
+            "spi i2c uart mqtt raspberry pi arduino hardware"
+        ),
+        "core_skills": [
+            "c", "c++", "linux", "rtos", "mqtt", "iot", "python",
+        ],
+    },
+    "Blockchain / Web3 Developer": {
+        "description": (
+            "Blockchain web3 smart contracts solidity ethereum hardhat web3js ethersjs "
+            "defi nft cryptography distributed ledger"
+        ),
+        "core_skills": [
+            "solidity", "ethereum", "smart contracts", "javascript",
+            "typescript", "cryptography", "git",
+        ],
+    },
+    "Product Manager": {
+        "description": (
+            "Product management product roadmap agile scrum user stories backlog prioritization "
+            "a b testing product analytics kpis stakeholder management"
+        ),
+        "core_skills": [
+            "product roadmap", "agile", "scrum", "a/b testing",
+            "sql", "jira", "reporting",
+        ],
+    },
+    "Business Analyst": {
+        "description": (
+            "Business analysis requirements gathering process modeling sql excel power bi "
+            "tableau stakeholder communication uat documentation"
+        ),
+        "core_skills": [
+            "sql", "excel", "power bi", "tableau", "reporting",
+            "agile", "jira",
+        ],
+    },
+    "Database Administrator (DBA)": {
+        "description": (
+            "Database administration dba postgresql mysql oracle sql server query optimization "
+            "indexing backup recovery replication high availability"
+        ),
+        "core_skills": [
+            "sql", "postgresql", "mysql", "oracle", "linux", "bash",
+        ],
+    },
+    "System / Network Administrator": {
+        "description": (
+            "System administration network administration linux windows server active directory "
+            "dns dhcp firewall vpn troubleshooting virtualization"
+        ),
+        "core_skills": [
+            "linux", "networking", "bash", "active directory", "monitoring",
+        ],
+    },
+    "Digital Marketing Specialist": {
+        "description": (
+            "Digital marketing social media marketing google ads meta ads ppc campaigns "
+            "email marketing hubspot google analytics conversion optimization"
+        ),
+        "core_skills": [
+            "digital marketing", "google analytics", "seo", "social media marketing", "ppc",
+        ],
+    },
+    "SEO / Content Strategist": {
+        "description": (
+            "Search engine optimization seo content writing copywriting keyword research "
+            "semrush ahrefs google search console content strategy blogging"
+        ),
+        "core_skills": [
+            "seo", "content writing", "keyword research", "google analytics", "copywriting",
+        ],
+    },
+    "Financial Analyst": {
+        "description": (
+            "Financial analysis financial modeling valuation budgeting forecasting excel "
+            "bloomberg accounting variance analysis corporate finance"
+        ),
+        "core_skills": [
+            "financial modeling", "excel", "forecasting", "accounting", "sql",
+        ],
+    },
+    "Accountant / Auditor": {
+        "description": (
+            "Accounting auditing taxation gst tally quickbooks general ledger "
+            "reconciliation balance sheet financial statements compliance"
+        ),
+        "core_skills": [
+            "accounting", "auditing", "tally", "excel", "taxation",
+        ],
+    },
+    "Human Resources (HR) Specialist": {
+        "description": (
+            "Human resources hr recruitment talent acquisition onboarding employee engagement "
+            "payroll performance management hris interviewing"
+        ),
+        "core_skills": [
+            "recruitment", "talent acquisition", "onboarding", "payroll", "hris",
+        ],
+    },
+    "Operations / Supply Chain Manager": {
+        "description": (
+            "Operations management supply chain logistics inventory management procurement "
+            "lean six sigma vendor management erp sap"
+        ),
+        "core_skills": [
+            "supply chain", "logistics", "inventory management", "sap", "excel",
+        ],
+    },
+    "Sales / Business Development": {
+        "description": (
+            "Sales business development b2b b2c lead generation crm salesforce cold outreach "
+            "negotiation account management revenue growth"
+        ),
+        "core_skills": [
+            "business development", "crm", "salesforce", "lead generation", "negotiation",
+        ],
+    },
+    "Customer Success Manager": {
+        "description": (
+            "Customer success client retention onboarding saas support zendesk crm "
+            "account renewal nps customer satisfaction"
+        ),
+        "core_skills": [
+            "customer success", "crm", "onboarding", "zendesk", "communication",
+        ],
+    },
+    "Graphic Designer / Video Editor": {
+        "description": (
+            "Graphic design visual branding adobe photoshop illustrator premiere pro "
+            "after effects canva motion graphics video editing"
+        ),
+        "core_skills": [
+            "photoshop", "illustrator", "premiere pro", "after effects", "canva",
+        ],
+    },
+    "Technical Writer": {
+        "description": (
+            "Technical writing documentation api docs user manuals markdown git "
+            "developer guides knowledge base editing"
+        ),
+        "core_skills": [
+            "technical writing", "documentation", "markdown", "git", "rest api",
+        ],
+    },
+    "Healthcare / Clinical Data Analyst": {
+        "description": (
+            "Healthcare data clinical research electronic health records ehr hipaa "
+            "biostatistics sas sql medical coding patient outcomes"
+        ),
+        "core_skills": [
+            "healthcare", "ehr", "sql", "sas", "statistics",
+        ],
+    },
+    "Bioinformatics / Biotech Researcher": {
+        "description": (
+            "Bioinformatics genomics molecular biology computational biology r python "
+            "ngs sequencing data analysis laboratory research"
+        ),
+        "core_skills": [
+            "bioinformatics", "python", "statistics", "genomics", "research",
+        ],
+    },
 }
 
 # Canonical skill -> regex patterns for accurate extraction
@@ -147,7 +372,83 @@ SKILL_PATTERNS: dict[str, str] = {
     "javascript": r"\b(?:javascript|js)\b",
     "typescript": r"\b(?:typescript|ts)\b",
     "c++": r"\bc\+\+\b",
+    "c": r"\bc\b",
     "c#": r"\bc#\b",
+    "llm": r"\b(?:llms?|large\s*language\s*models?)\b",
+    "rag": r"\brag\b",
+    "langchain": r"\blangchain\b",
+    "prompt engineering": r"\bprompt\s*engineering\b",
+    "vector database": r"\bvector\s*databases?\b|\bpinecone\b|\bfaiss\b|\bchromadb\b",
+    "spark": r"\b(?:apache\s*)?spark\b|\bpyspark\b",
+    "airflow": r"\bairflow\b",
+    "kafka": r"\bkafka\b",
+    "etl": r"\betl\b",
+    "snowflake": r"\bsnowflake\b",
+    "serverless": r"\bserverless\b|\baws\s*lambda\b",
+    "prometheus": r"\bprometheus\b",
+    "grafana": r"\bgrafana\b",
+    "flutter": r"\bflutter\b",
+    "dart": r"\bdart\b",
+    "react native": r"\breact\s*native\b",
+    "unity": r"\bunity\b",
+    "unreal engine": r"\bunreal\s*engine\b",
+    "rtos": r"\brtos\b",
+    "mqtt": r"\bmqtt\b",
+    "iot": r"\biot\b",
+    "solidity": r"\bsolidity\b",
+    "ethereum": r"\bethereum\b",
+    "smart contracts": r"\bsmart\s*contracts?\b",
+    "product roadmap": r"\bproduct\s*roadmap\b",
+    "agile": r"\bagile\b",
+    "scrum": r"\bscrum\b",
+    "a/b testing": r"\ba/b\s*testing\b",
+    "oracle": r"\boracle\b",
+    "active directory": r"\bactive\s*directory\b",
+    "digital marketing": r"\bdigital\s*marketing\b",
+    "google analytics": r"\bgoogle\s*analytics\b",
+    "seo": r"\bseo\b|\bsearch\s*engine\s*optimization\b",
+    "social media marketing": r"\bsocial\s*media\s*marketing\b",
+    "ppc": r"\bppc\b|\bgoogle\s*ads\b",
+    "content writing": r"\bcontent\s*writing\b",
+    "keyword research": r"\bkeyword\s*research\b",
+    "copywriting": r"\bcopywriting\b",
+    "financial modeling": r"\bfinancial\s*modeling\b",
+    "forecasting": r"\bforecasting\b",
+    "accounting": r"\baccounting\b",
+    "auditing": r"\bauditing\b",
+    "tally": r"\btally\b",
+    "taxation": r"\btaxation\b|\bgst\b",
+    "recruitment": r"\brecruitment\b",
+    "talent acquisition": r"\btalent\s*acquisition\b",
+    "onboarding": r"\bonboarding\b",
+    "payroll": r"\bpayroll\b",
+    "hris": r"\bhris\b",
+    "supply chain": r"\bsupply\s*chain\b",
+    "logistics": r"\blogistics\b",
+    "inventory management": r"\binventory\s*management\b",
+    "sap": r"\bsap\b",
+    "business development": r"\bbusiness\s*development\b",
+    "crm": r"\bcrm\b",
+    "salesforce": r"\bsalesforce\b",
+    "lead generation": r"\blead\s*generation\b",
+    "negotiation": r"\bnegotiation\b",
+    "customer success": r"\bcustomer\s*success\b",
+    "zendesk": r"\bzendesk\b",
+    "communication": r"\bcommunication\b",
+    "photoshop": r"\bphotoshop\b",
+    "illustrator": r"\billustrator\b",
+    "premiere pro": r"\bpremiere\s*pro\b",
+    "after effects": r"\bafter\s*effects\b",
+    "canva": r"\bcanva\b",
+    "technical writing": r"\btechnical\s*writing\b",
+    "documentation": r"\bdocumentation\b",
+    "markdown": r"\bmarkdown\b",
+    "healthcare": r"\bhealthcare\b|\bclinical\b",
+    "ehr": r"\behr\b|\belectronic\s*health\s*records\b",
+    "sas": r"\bsas\b",
+    "bioinformatics": r"\bbioinformatics\b",
+    "genomics": r"\bgenomics\b",
+    "research": r"\bresearch\b",
     "go": r"\bgolang\b|\bgo\b",
     "sql": r"\bsql\b",
     "mysql": r"\bmysql\b",
@@ -545,3 +846,88 @@ def build_markdown_report(
         lines.append(f"{idx}. **[{q['topic']}]** {q['question']}  \n   *Tip:* {q['tip']}")
 
     return "\n".join(lines)
+
+
+BENCHMARK_SAMPLES: list[tuple[str, str]] = [
+    ("Built predictive churn models using Python, pandas, scikit-learn, SQL, and matplotlib data visualization.", "Data Scientist"),
+    ("Trained deep learning NLP transformer models in PyTorch and TensorFlow; deployed inference APIs with Docker and FastAPI.", "Machine Learning Engineer"),
+    ("Developed full stack web applications with React, TypeScript, Node.js, Express, PostgreSQL, and REST APIs.", "Full Stack Developer"),
+    ("Engineered scalable backend microservices in Python, Django, PostgreSQL, Redis, and Docker on Linux.", "Backend Developer"),
+    ("Created responsive UI components using React, Next.js, TypeScript, HTML5, CSS3, and Tailwind CSS.", "Frontend Developer"),
+    ("Built executive KPI dashboards in Power BI, Tableau, Excel, and SQL after cleaning datasets with pandas.", "Data Analyst"),
+    ("Automated CI/CD pipelines with GitHub Actions, Docker, Kubernetes, Terraform, and AWS cloud infrastructure.", "DevOps / Cloud Engineer"),
+    ("Built native Android apps in Kotlin, Jetpack Compose, Android Studio, Firebase, and Room SQLite using MVVM.", "Android Developer"),
+    ("Developed iOS mobile apps using Swift, SwiftUI, UIKit, Xcode, and Core Data.", "iOS Developer"),
+    ("Designed wireframes, interactive prototypes, and design systems in Figma with usability testing and user research.", "UI/UX Designer"),
+    ("Conducted network vulnerability assessments, SIEM log monitoring, Wireshark packet analysis, and OWASP audits.", "Cybersecurity Analyst"),
+    ("Automated end-to-end web and API testing using Selenium, Playwright, Pytest, Postman, and Jira in CI/CD.", "QA / Test Automation Engineer"),
+    ("Built RAG chatbots and LLM agents using LangChain, vector databases, prompt engineering, and FastAPI.", "AI / GenAI Engineer"),
+    ("Designed batch and streaming ETL pipelines using Apache Spark, Airflow, Kafka, Snowflake, and SQL.", "Data Engineer"),
+    ("Architected multi-region serverless cloud infrastructure on AWS, Azure, and GCP using Terraform and Kubernetes.", "Cloud Architect"),
+    ("Maintained production reliability with Prometheus, Grafana, Kubernetes, incident response, and SLO monitoring.", "Site Reliability Engineer (SRE)"),
+    ("Developed cross-platform mobile apps for Android and iOS using Flutter, Dart, React Native, and Firebase.", "Flutter / Cross-Platform Mobile Developer" if "Flutter / Cross-Platform Mobile Developer" in ROLE_PROFILES else "Flutter / Mobile Cross-Platform"),
+    ("Built 3D games in Unity and Unreal Engine using C#, C++, custom shaders, and gameplay physics.", "Game Developer"),
+    ("Programmed embedded firmware in C and C++ on Embedded Linux and RTOS microcontrollers with MQTT IoT.", "Embedded Systems / IoT Engineer"),
+    ("Wrote Ethereum smart contracts in Solidity with Hardhat, Web3.js, and cryptographic verification.", "Blockchain / Web3 Developer"),
+    ("Owned product roadmap, Agile Scrum sprints, user stories, backlog prioritization, and A/B testing.", "Product Manager"),
+    ("Gathered business requirements, created stakeholder reports, and analyzed KPIs in SQL, Excel, and Power BI.", "Business Analyst"),
+    ("Administered PostgreSQL, MySQL, and Oracle databases with query tuning, indexing, and backup recovery.", "Database Administrator (DBA)"),
+    ("Managed Linux and Windows Server infrastructure, Active Directory, DNS, DHCP, and network troubleshooting.", "System / Network Administrator"),
+    ("Ran Google Ads, Meta Ads PPC campaigns, social media marketing, and Google Analytics conversion tracking.", "Digital Marketing Specialist"),
+    ("Led SEO audits, keyword research, copywriting, and content writing strategies to grow organic traffic.", "SEO / Content Strategist"),
+    ("Built financial modeling, budgeting, forecasting, and corporate valuation spreadsheets in Excel.", "Financial Analyst"),
+    ("Handled accounting, GST taxation, Tally general ledger, balance sheet reconciliation, and auditing.", "Accountant / Auditor"),
+    ("Managed end-to-end recruitment, talent acquisition, employee onboarding, payroll, and HRIS.", "Human Resources (HR) Specialist"),
+    ("Directed supply chain logistics, inventory management, procurement, and SAP ERP operations.", "Operations / Supply Chain Manager"),
+    ("Drove B2B business development, lead generation, Salesforce CRM pipeline, and contract negotiation.", "Sales / Business Development"),
+    ("Managed SaaS customer success, client onboarding, Zendesk escalations, and account renewals.", "Customer Success Manager"),
+    ("Designed brand visuals and edited videos in Adobe Photoshop, Illustrator, Premiere Pro, After Effects, and Canva.", "Graphic Designer / Video Editor"),
+    ("Authored REST API documentation, developer guides, and user manuals in Markdown and Git.", "Technical Writer"),
+    ("Analyzed healthcare EHR patient outcomes and clinical trials using SAS, SQL, and biostatistics.", "Healthcare / Clinical Data Analyst"),
+    ("Conducted bioinformatics genomics sequencing analysis and computational biology research in Python.", "Bioinformatics / Biotech Researcher"),
+]
+
+
+@lru_cache(maxsize=1)
+def evaluate_model_benchmark() -> dict[str, Any]:
+    """Evaluate Top-1/Top-3 accuracy, precision, recall, and F1 on benchmark resumes."""
+    y_true: list[str] = []
+    y_pred: list[str] = []
+    top3_hits = 0
+    details: list[dict[str, Any]] = []
+
+    for text, expected_role in BENCHMARK_SAMPLES:
+        preds = predict_top_roles(text, top_k=3)
+        top1_role = preds[0]["role"]
+        top3_roles = [p["role"] for p in preds]
+        is_top1 = top1_role == expected_role
+        is_top3 = expected_role in top3_roles
+        if is_top3:
+            top3_hits += 1
+        y_true.append(expected_role)
+        y_pred.append(top1_role)
+        details.append(
+            {
+                "expected": expected_role,
+                "predicted": top1_role,
+                "confidence_pct": preds[0]["score_pct"],
+                "top1_match": is_top1,
+                "top3_match": is_top3,
+            }
+        )
+
+    top1_acc = round(float(accuracy_score(y_true, y_pred)) * 100.0, 1)
+    top3_acc = round(top3_hits / len(BENCHMARK_SAMPLES) * 100.0, 1)
+    precision, recall, f1, _ = precision_recall_fscore_support(
+        y_true, y_pred, average="weighted", zero_division=0
+    )
+
+    return {
+        "sample_count": len(BENCHMARK_SAMPLES),
+        "top1_accuracy_pct": top1_acc,
+        "top3_accuracy_pct": top3_acc,
+        "precision_pct": round(float(precision) * 100.0, 1),
+        "recall_pct": round(float(recall) * 100.0, 1),
+        "f1_score_pct": round(float(f1) * 100.0, 1),
+        "samples": details,
+    }
